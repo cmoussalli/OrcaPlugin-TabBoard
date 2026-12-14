@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="TabBoard.Core.Tests/TabBoard.Core.Tests.csproj" />
+  <Project Path="TabBoard.Core/TabBoard.Core.csproj" />
+  <Project Path="TabBoard/TabBoard.csproj" />
+</Solution>

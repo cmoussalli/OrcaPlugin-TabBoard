@@ -1,0 +1,117 @@
+{
+  "manifestVersion": 2,
+  "id": "tabboard",
+  "name": "TabBoard",
+  "version": "0.1.0",
+  "description": "Turn an Android tablet into a live dashboard for your Orca workflow: agents that need you, working agents and chats, workspaces, automations and their runs, bots, session history and a live tool-call feed, over Wi-Fi. Pair with a 6-digit code; reply to blocked agents, focus a workspace, launch or resume agents and run automations from the tablet.",
+  "author": {
+    "name": "Caesar Moussalli"
+  },
+  "license": "MIT",
+  "engines": {
+    "orca": ">=1.4.259"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "contributes": {
+    "panels": [
+      {
+        "id": "tabboard",
+        "title": "TabBoard",
+        "icon": "gauge",
+        "entry": "src/panel.tsx",
+        "ui": "components"
+      }
+    ],
+    "commands": [
+      {
+        "id": "tabboard.pair",
+        "title": "TabBoard: Pair a tablet"
+      },
+      {
+        "id": "tabboard.status",
+        "title": "TabBoard: Show connection status"
+      }
+    ],
+    "statusBarItems": [
+      {
+        "id": "tabboard",
+        "text": "TabBoard",
+        "icon": "gauge",
+        "tooltip": "TabBoard: tablet dashboard",
+        "command": "tabboard.status"
+      }
+    ],
+    "events": [{ "on": "agent.status.changed" }, { "on": "workspace.created" }, { "on": "workspace.removed" }],
+    "hooks": [
+      {
+        "event": "agent.tool.after"
+      }
+    ],
+    "settings": [
+      {
+        "key": "port",
+        "title": "Port",
+        "description": "The TCP port tablets connect to. Allow it through the PC's firewall for private networks.",
+        "type": "integer",
+        "default": 47821,
+        "minimum": 1024,
+        "maximum": 65535
+      },
+      {
+        "key": "bindAddress",
+        "title": "Listen address",
+        "description": "0.0.0.0 listens on every network adapter; enter one of this PC's addresses to limit it to that network.",
+        "type": "string",
+        "default": "0.0.0.0",
+        "maxLength": 64
+      },
+      {
+        "key": "discovery",
+        "title": "Let tablets find this PC",
+        "description": "Broadcast a small beacon on the local network (UDP port 47820) so TabBoard lists this PC without typing its address. It carries this PC's name and addresses, nothing else.",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "allowActions",
+        "title": "Allow actions from tablets",
+        "description": "Let paired tablets reply to agents that are waiting, focus workspaces and terminals, launch or resume agents and run automations. Off, tablets only watch.",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "serverName",
+        "title": "Name shown on tablets",
+        "description": "Leave empty to use this computer's name.",
+        "type": "string",
+        "default": "",
+        "maxLength": 64,
+        "placeholder": "This computer's name"
+      },
+      {
+        "key": "cliPath",
+        "title": "Orca CLI path",
+        "description": "Leave empty to use the CLI that ships with this Orca. TabBoard uses it for chats, bots, automation runs and orchestration.",
+        "type": "string",
+        "default": "",
+        "maxLength": 1024,
+        "placeholder": "Auto-detect"
+      }
+    ]
+  },
+  "capabilities": [
+    { "kind": "storage:own" },
+    { "kind": "secrets:own" },
+    { "kind": "settings:own" },
+    { "kind": "workspace:read" },
+    { "kind": "workspace:write" },
+    { "kind": "agent:read" },
+    { "kind": "agent:launch" },
+    { "kind": "terminal:read" },
+    { "kind": "terminal:send" },
+    { "kind": "automation:read" },
+    { "kind": "history:read" }
+  ]
+}

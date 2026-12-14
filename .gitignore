@@ -424,3 +424,20 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
+# --- TabBoard project-specific ---
+# .NET
+bin/
+obj/
+*.user
+.vs/
+TestResults/
+
+# Plugin tooling
+node_modules/
+plugin/.orca/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/

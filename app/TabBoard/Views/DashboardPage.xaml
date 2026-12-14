@@ -1,0 +1,434 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:TabBoard.ViewModels"
+             xmlns:views="clr-namespace:TabBoard.Views"
+             x:Class="TabBoard.Views.DashboardPage"
+             x:DataType="vm:DashboardViewModel"
+             Shell.NavBarIsVisible="False">
+
+    <ContentPage.Resources>
+        <!-- An agent that needs the person: the one warm tile on a black board. -->
+        <DataTemplate x:Key="NeedsCard" x:DataType="vm:AgentItem">
+            <Border Style="{StaticResource Tile}" BackgroundColor="{StaticResource WarningSoft}" Padding="24,20" StrokeShape="RoundRectangle 22">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type vm:DashboardViewModel}}, Path=OpenAgentCommand, x:DataType=vm:DashboardViewModel}" CommandParameter="{Binding .}" />
+                </Border.GestureRecognizers>
+                <VerticalStackLayout Spacing="8">
+                    <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8">
+                        <Ellipse Fill="{StaticResource Warning}" WidthRequest="8" HeightRequest="8" VerticalOptions="Center" />
+                        <Label Grid.Column="1" Text="{Binding StateLabel}" Style="{StaticResource Caps}" TextColor="{StaticResource Warning}" />
+                        <Label Grid.Column="2" Text="{Binding AgentName}" Style="{StaticResource Small}" VerticalOptions="Center" Margin="6,0,0,0" />
+                        <Label Grid.Column="3" Text="{Binding Ago}" Style="{StaticResource Time}" TextColor="{StaticResource Warning}" />
+                    </Grid>
+                    <Label Text="{Binding Title}" FontFamily="InterDisplayLight" FontSize="22" MaxLines="2" LineBreakMode="WordWrap" />
+                    <Label Text="{Binding Subtitle}" Style="{StaticResource Small}" />
+                    <Label Text="{Binding Detail}" IsVisible="{Binding HasDetail}" FontSize="14" TextColor="{StaticResource Muted}" MaxLines="3" LineBreakMode="TailTruncation" />
+                    <HorizontalStackLayout Spacing="10" Margin="0,8,0,0">
+                        <Button Text="Reply" Style="{StaticResource AttentionButton}"
+                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:DashboardViewModel}}, Path=OpenAgentCommand, x:DataType=vm:DashboardViewModel}" CommandParameter="{Binding .}" />
+                        <Button Text="Show on PC" BackgroundColor="#33FFFFFF"
+                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:DashboardViewModel}}, Path=ShowOnPcCommand, x:DataType=vm:DashboardViewModel}" CommandParameter="{Binding .}" />
+                    </HorizontalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+        </DataTemplate>
+
+        <!-- An agent: its initial in a state-tinted square, the task, and how long ago. -->
+        <DataTemplate x:Key="AgentRow" x:DataType="vm:AgentItem">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" Padding="16,11">
+                <Grid.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type vm:DashboardViewModel}}, Path=OpenAgentCommand, x:DataType=vm:DashboardViewModel}" CommandParameter="{Binding .}" />
+                </Grid.GestureRecognizers>
+                <Border Style="{StaticResource Avatar}" BackgroundColor="{Binding StateSoft}">
+                    <Label Text="{Binding Initial}" FontFamily="InterSemiBold" FontSize="15" TextColor="{Binding StateColor}" HorizontalOptions="Center" VerticalOptions="Center" />
+                </Border>
+                <VerticalStackLayout Grid.Column="1" Spacing="3" VerticalOptions="Center">
+                    <Label Text="{Binding Title}" Style="{StaticResource Title}" FontSize="15" />
+                    <Label Style="{StaticResource Small}">
+                        <Label.FormattedText>
+                            <FormattedString>
+                                <Span Text="{Binding AgentName}" />
+                                <Span Text="   " />
+                                <Span Text="{Binding Subtitle}" TextColor="{StaticResource Faint}" />
+                            </FormattedString>
+                        </Label.FormattedText>
+                    </Label>
+                </VerticalStackLayout>
+                <Label Grid.Column="2" Text="{Binding Ago}" Style="{StaticResource Time}" />
+            </Grid>
+        </DataTemplate>
+
+        <!-- A workspace: a folder in a state-tinted square, its branch, and a state badge. -->
+        <DataTemplate x:Key="WorkspaceRow" x:DataType="vm:WorkspaceItem">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" Padding="16,11">
+                <Grid.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type vm:DashboardViewModel}}, Path=WorkspaceTappedCommand, x:DataType=vm:DashboardViewModel}" CommandParameter="{Binding .}" />
+                </Grid.GestureRecognizers>
+                <Border Style="{StaticResource Avatar}" BackgroundColor="{Binding StateSoft}">
+                    <Path Data="M1,3 H7 L9,5 H19 V16 H1 Z" Stroke="{Binding StateColor}" StrokeThickness="1.6" StrokeLineJoin="Round"
+                          WidthRequest="18" HeightRequest="15" Aspect="Uniform" HorizontalOptions="Center" VerticalOptions="Center" />
+                </Border>
+                <VerticalStackLayout Grid.Column="1" Spacing="3" VerticalOptions="Center">
+                    <HorizontalStackLayout Spacing="8">
+                        <Label Text="{Binding Name}" Style="{StaticResource Title}" FontSize="15" />
+                        <Border BackgroundColor="{StaticResource Warning}" StrokeShape="RoundRectangle 3" WidthRequest="6" HeightRequest="6" VerticalOptions="Center" IsVisible="{Binding Unread}" />
+                    </HorizontalStackLayout>
+                    <Label Style="{StaticResource Small}">
+                        <Label.FormattedText>
+                            <FormattedString>
+                                <Span Text="{Binding Subtitle}" />
+                                <Span Text="   " />
+                                <Span Text="{Binding Terminals}" TextColor="{StaticResource Faint}" />
+                            </FormattedString>
+                        </Label.FormattedText>
+                    </Label>
+                </VerticalStackLayout>
+                <VerticalStackLayout Grid.Column="2" Spacing="5" VerticalOptions="Center">
+                    <Border Style="{StaticResource StatePill}" BackgroundColor="{Binding StateSoft}">
+                        <Label Text="{Binding StateLabel}" Style="{StaticResource Caps}" FontSize="10" TextColor="{Binding StateColor}" />
+                    </Border>
+                    <Label Text="{Binding Ago}" Style="{StaticResource Time}" HorizontalOptions="End" />
+                </VerticalStackLayout>
+            </Grid>
+        </DataTemplate>
+    </ContentPage.Resources>
+
+    <Grid RowDefinitions="Auto,Auto,Auto,*" Padding="28,16,28,0" RowSpacing="0">
+
+        <!-- Status bar: the PC in a pill on the left, the time in the middle, the date on the right. -->
+        <Grid ColumnDefinitions="*,Auto,*" HeightRequest="48">
+            <Border BackgroundColor="{StaticResource Surface}" StrokeShape="RoundRectangle 20" Padding="14,0" HeightRequest="40"
+                    HorizontalOptions="Start" VerticalOptions="Center">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding DisconnectCommand}" />
+                </Border.GestureRecognizers>
+                <HorizontalStackLayout Spacing="10" VerticalOptions="Center">
+                    <Ellipse x:Name="StatusDot" Fill="{Binding StatusColor}" WidthRequest="8" HeightRequest="8" VerticalOptions="Center" />
+                    <Label Text="{Binding StatusText}" Style="{StaticResource Caps}" TextColor="{Binding StatusColor}" />
+                    <BoxView WidthRequest="1" HeightRequest="16" Color="{StaticResource Surface3}" VerticalOptions="Center" />
+                    <Label Text="{Binding ServerName}" FontFamily="InterMedium" FontSize="15" VerticalOptions="Center" LineBreakMode="TailTruncation" MaximumWidthRequest="320" />
+                    <Path Data="M0,0 L5,5 L10,0" Stroke="{StaticResource Muted}" StrokeThickness="1.6" WidthRequest="10" HeightRequest="6" Aspect="Uniform" VerticalOptions="Center" />
+                </HorizontalStackLayout>
+            </Border>
+
+            <Label Grid.Column="1" Text="{Binding Clock}" FontFamily="InterDisplayLight" FontSize="26" VerticalOptions="Center" />
+
+            <Label Grid.Column="2" Text="{Binding DateText}" Style="{StaticResource Small}" FontFamily="InterMedium" FontSize="14" HorizontalOptions="End" VerticalOptions="Center" />
+        </Grid>
+
+        <!-- Hero: one tile per count that matters, and the PC's load. -->
+        <Grid x:Name="Hero" Grid.Row="1" ColumnDefinitions="*,*,*,*,1.7*" ColumnSpacing="14" Margin="0,18,0,22">
+            <Border Style="{StaticResource StatTile}" BackgroundColor="{Binding NeedsCount, Converter={StaticResource CountFill}, ConverterParameter={StaticResource WarningSoft}}">
+                <Grid RowDefinitions="Auto,*">
+                    <HorizontalStackLayout Spacing="8">
+                        <Ellipse Fill="{StaticResource Warning}" WidthRequest="7" HeightRequest="7" VerticalOptions="Center" />
+                        <Label Text="Need you" Style="{StaticResource SectionTitle}" />
+                    </HorizontalStackLayout>
+                    <Label x:Name="NeedsNumber" Grid.Row="1" Text="{Binding NeedsCount}" Style="{StaticResource Numeral}" VerticalOptions="End"
+                           TextColor="{Binding NeedsCount, Converter={StaticResource CountColor}, ConverterParameter={StaticResource Warning}}" />
+                </Grid>
+            </Border>
+            <Border Grid.Column="1" Style="{StaticResource StatTile}" BackgroundColor="{Binding WorkingCount, Converter={StaticResource CountFill}, ConverterParameter={StaticResource AccentSoft}}">
+                <Grid RowDefinitions="Auto,*">
+                    <HorizontalStackLayout Spacing="8">
+                        <Ellipse Fill="{StaticResource AccentText}" WidthRequest="7" HeightRequest="7" VerticalOptions="Center" />
+                        <Label Text="Working" Style="{StaticResource SectionTitle}" />
+                    </HorizontalStackLayout>
+                    <Label Grid.Row="1" Text="{Binding WorkingCount}" Style="{StaticResource Numeral}" VerticalOptions="End"
+                           TextColor="{Binding WorkingCount, Converter={StaticResource CountColor}, ConverterParameter={StaticResource AccentText}}" />
+                </Grid>
+            </Border>
+            <Border x:Name="HeroWorkspaces" Grid.Column="2" Style="{StaticResource StatTile}">
+                <Grid RowDefinitions="Auto,*">
+                    <HorizontalStackLayout Spacing="8">
+                        <Ellipse Fill="{StaticResource Text}" WidthRequest="7" HeightRequest="7" VerticalOptions="Center" />
+                        <Label Text="{Binding WorkspaceLabel}" Style="{StaticResource SectionTitle}" />
+                    </HorizontalStackLayout>
+                    <Label Grid.Row="1" Text="{Binding WorkspaceCount}" Style="{StaticResource Numeral}" VerticalOptions="End"
+                           TextColor="{Binding WorkspaceCount, Converter={StaticResource CountColor}}" />
+                </Grid>
+            </Border>
+            <Border x:Name="HeroAutomations" Grid.Column="3" Style="{StaticResource StatTile}">
+                <Grid RowDefinitions="Auto,*">
+                    <HorizontalStackLayout Spacing="8">
+                        <Ellipse Fill="{StaticResource Success}" WidthRequest="7" HeightRequest="7" VerticalOptions="Center" />
+                        <Label Text="{Binding AutomationLabel}" Style="{StaticResource SectionTitle}" />
+                    </HorizontalStackLayout>
+                    <Label Grid.Row="1" Text="{Binding AutomationCount}" Style="{StaticResource Numeral}" VerticalOptions="End"
+                           TextColor="{Binding AutomationCount, Converter={StaticResource CountColor}}" />
+                </Grid>
+            </Border>
+
+            <Border x:Name="Machine" Grid.Column="4" Style="{StaticResource StatTile}" Padding="24,20">
+                <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" ColumnDefinitions="*,Auto" RowSpacing="10" VerticalOptions="Center">
+                    <Label Text="CPU" Style="{StaticResource SectionTitle}" />
+                    <Label Grid.Column="1" Text="{Binding CpuText}" FontFamily="InterMedium" FontSize="14" HorizontalOptions="End" />
+                    <views:Meter Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding CpuValue}" FillColor="{StaticResource AccentText}" HeightRequest="8" />
+                    <BoxView Grid.Row="2" HeightRequest="6" Color="Transparent" />
+                    <Label Grid.Row="3" Text="Memory" Style="{StaticResource SectionTitle}" />
+                    <Label Grid.Row="3" Grid.Column="1" Text="{Binding MemText}" FontFamily="InterMedium" FontSize="14" HorizontalOptions="End" />
+                    <views:Meter Grid.Row="4" Grid.ColumnSpan="2" Value="{Binding MemValue}" FillColor="{StaticResource Text}" HeightRequest="8" />
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- Link trouble, and the column switcher on narrow screens -->
+        <VerticalStackLayout Grid.Row="2" Spacing="14">
+            <Border Style="{StaticResource Tile}" Padding="20,14" BackgroundColor="{StaticResource WarningSoft}" Margin="0,0,0,14"
+                    IsVisible="{Binding Banner, Converter={StaticResource NotEmpty}}">
+                <HorizontalStackLayout Spacing="12">
+                    <Ellipse Fill="{StaticResource Warning}" WidthRequest="8" HeightRequest="8" VerticalOptions="Center" />
+                    <Label Text="{Binding Banner}" FontSize="14" VerticalOptions="Center" />
+                </HorizontalStackLayout>
+            </Border>
+            <Border x:Name="Segments" IsVisible="False" HorizontalOptions="Center" Padding="4" StrokeShape="RoundRectangle 23" Margin="0,0,0,18">
+                <HorizontalStackLayout Spacing="4">
+                    <Button x:Name="SegAgents" Text="Agents" Style="{StaticResource SegmentButton}" Clicked="OnSegment" />
+                    <Button x:Name="SegBoard" Text="Workspaces" Style="{StaticResource SegmentButton}" Clicked="OnSegment" />
+                    <Button x:Name="SegFeed" Text="Activity" Style="{StaticResource SegmentButton}" Clicked="OnSegment" />
+                </HorizontalStackLayout>
+            </Border>
+        </VerticalStackLayout>
+
+        <Grid x:Name="Columns" Grid.Row="3" ColumnSpacing="20">
+
+            <!-- Column 1: agents -->
+            <ScrollView x:Name="ColAgents" VerticalScrollBarVisibility="Never">
+                <VerticalStackLayout Spacing="12" Padding="0,0,0,28">
+                    <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="10" Margin="4,0,0,0">
+                        <Label Text="Needs you" Style="{StaticResource SectionTitle}" VerticalOptions="Center" />
+                        <Border Grid.Column="1" Style="{StaticResource CountPill}" BackgroundColor="{StaticResource WarningSoft}" IsVisible="{Binding NeedsCount, Converter={StaticResource Positive}}">
+                            <Label Text="{Binding NeedsCount}" Style="{StaticResource PillText}" TextColor="{StaticResource Warning}" />
+                        </Border>
+                    </Grid>
+                    <Border Style="{StaticResource Tile}" IsVisible="{Binding NobodyWaiting}">
+                        <HorizontalStackLayout Spacing="14">
+                            <Border Style="{StaticResource Avatar}" BackgroundColor="{StaticResource SuccessSoft}" WidthRequest="34" HeightRequest="34" StrokeShape="RoundRectangle 17">
+                                <Path Data="M1,6 L5,10 L13,1" Stroke="{StaticResource Success}" StrokeThickness="2" StrokeLineCap="Round" StrokeLineJoin="Round"
+                                      WidthRequest="14" HeightRequest="11" Aspect="Uniform" HorizontalOptions="Center" VerticalOptions="Center" />
+                            </Border>
+                            <Label Text="All clear. Nobody is waiting on you." TextColor="{StaticResource Muted}" VerticalOptions="Center" />
+                        </HorizontalStackLayout>
+                    </Border>
+                    <VerticalStackLayout Spacing="12" BindableLayout.ItemsSource="{Binding NeedsYou}" BindableLayout.ItemTemplate="{StaticResource NeedsCard}" />
+
+                    <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="10" Margin="4,18,0,0">
+                        <Label Text="Working" Style="{StaticResource SectionTitle}" VerticalOptions="Center" />
+                        <Border Grid.Column="1" Style="{StaticResource CountPill}" IsVisible="{Binding WorkingCount, Converter={StaticResource Positive}}">
+                            <Label Text="{Binding WorkingCount}" Style="{StaticResource PillText}" />
+                        </Border>
+                    </Grid>
+                    <Border Style="{StaticResource Panel}">
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Working}" BindableLayout.ItemTemplate="{StaticResource AgentRow}">
+                            <BindableLayout.EmptyView>
+                                <Label Text="No agent is working right now." TextColor="{StaticResource Faint}" Padding="20,14" />
+                            </BindableLayout.EmptyView>
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="10" Margin="4,18,0,0">
+                        <Label Text="Recently finished" Style="{StaticResource SectionTitle}" VerticalOptions="Center" />
+                        <Border Grid.Column="1" Style="{StaticResource CountPill}" IsVisible="{Binding FinishedCount, Converter={StaticResource Positive}}">
+                            <Label Text="{Binding FinishedCount}" Style="{StaticResource PillText}" />
+                        </Border>
+                    </Grid>
+                    <Border Style="{StaticResource Panel}">
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Finished}" BindableLayout.ItemTemplate="{StaticResource AgentRow}">
+                            <BindableLayout.EmptyView>
+                                <Label Text="Nothing yet." TextColor="{StaticResource Faint}" Padding="20,14" />
+                            </BindableLayout.EmptyView>
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
+            </ScrollView>
+
+            <!-- Column 2: workspaces, completed workspaces, automations -->
+            <ScrollView x:Name="ColBoard" Grid.Column="1" VerticalScrollBarVisibility="Never">
+                <VerticalStackLayout Spacing="12" Padding="0,0,0,28">
+                    <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="10" Margin="4,0,0,0">
+                        <Label Text="Workspaces" Style="{StaticResource SectionTitle}" VerticalOptions="Center" />
+                        <Border Grid.Column="1" Style="{StaticResource CountPill}" IsVisible="{Binding WorkspaceCount, Converter={StaticResource Positive}}">
+                            <Label Text="{Binding WorkspaceCount}" Style="{StaticResource PillText}" />
+                        </Border>
+                    </Grid>
+                    <Border Style="{StaticResource Panel}">
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Workspaces}" BindableLayout.ItemTemplate="{StaticResource WorkspaceRow}">
+                            <BindableLayout.EmptyView>
+                                <Label Text="No active workspace." TextColor="{StaticResource Faint}" Padding="20,14" />
+                            </BindableLayout.EmptyView>
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <!-- Completed: stays until swiped left. -->
+                    <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="10" Margin="4,18,4,0" IsVisible="{Binding HasCompleted}">
+                        <Label Text="Completed" Style="{StaticResource SectionTitle}" VerticalOptions="Center" />
+                        <Border Grid.Column="1" Style="{StaticResource CountPill}" BackgroundColor="{StaticResource SuccessSoft}">
+                            <Label Text="{Binding CompletedCount}" Style="{StaticResource PillText}" TextColor="{StaticResource Success}" />
+                        </Border>
+                        <Label Grid.Column="2" Text="Swipe left to clear" Style="{StaticResource Time}" HorizontalOptions="End" />
+                    </Grid>
+                    <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding Completed}" IsVisible="{Binding HasCompleted}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="vm:WorkspaceItem">
+                                <SwipeView BackgroundColor="Transparent" Threshold="140">
+                                    <SwipeView.RightItems>
+                                        <SwipeItems Mode="Execute" SwipeBehaviorOnInvoked="Close">
+                                            <SwipeItemView CommandParameter="{Binding .}" Invoked="OnDismissCompleted">
+                                                <Border BackgroundColor="{StaticResource DangerSoft}" StrokeShape="RoundRectangle 20" WidthRequest="140" Padding="0">
+                                                    <Label Text="Clear" FontFamily="InterSemiBold" FontSize="14" TextColor="{StaticResource Danger}"
+                                                           HorizontalOptions="Center" VerticalOptions="Center" />
+                                                </Border>
+                                            </SwipeItemView>
+                                        </SwipeItems>
+                                    </SwipeView.RightItems>
+                                    <Border BackgroundColor="{StaticResource Surface}" StrokeShape="RoundRectangle 20" Padding="16,12">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type vm:DashboardViewModel}}, Path=WorkspaceTappedCommand, x:DataType=vm:DashboardViewModel}" CommandParameter="{Binding .}" />
+                                        </Border.GestureRecognizers>
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                                            <Border Style="{StaticResource Avatar}" BackgroundColor="{StaticResource SuccessSoft}">
+                                                <Path Data="M1,6 L5,10 L13,1" Stroke="{StaticResource Success}" StrokeThickness="2" StrokeLineCap="Round" StrokeLineJoin="Round"
+                                                      WidthRequest="15" HeightRequest="12" Aspect="Uniform" HorizontalOptions="Center" VerticalOptions="Center" />
+                                            </Border>
+                                            <VerticalStackLayout Grid.Column="1" Spacing="3" VerticalOptions="Center">
+                                                <Label Text="{Binding Name}" Style="{StaticResource Title}" FontSize="15" />
+                                                <Label Text="{Binding Subtitle}" Style="{StaticResource Small}" />
+                                            </VerticalStackLayout>
+                                            <VerticalStackLayout Grid.Column="2" Spacing="5" VerticalOptions="Center">
+                                                <Border Style="{StaticResource StatePill}" BackgroundColor="{StaticResource SuccessSoft}">
+                                                    <Label Text="Done" Style="{StaticResource Caps}" FontSize="10" TextColor="{StaticResource Success}" />
+                                                </Border>
+                                                <Label Text="{Binding Ago}" Style="{StaticResource Time}" HorizontalOptions="End" />
+                                            </VerticalStackLayout>
+                                        </Grid>
+                                    </Border>
+                                </SwipeView>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+
+                    <Label Text="Automations" Style="{StaticResource SectionTitle}" Margin="4,18,0,0" />
+                    <Border Style="{StaticResource Panel}">
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Automations}">
+                            <BindableLayout.EmptyView>
+                                <Label Text="No automations scheduled." TextColor="{StaticResource Faint}" Padding="20,14" />
+                            </BindableLayout.EmptyView>
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="vm:AutomationItem">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" Padding="20,10">
+                                        <Ellipse Fill="{Binding DotColor}" WidthRequest="8" HeightRequest="8" VerticalOptions="Center" />
+                                        <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                                            <Label Text="{Binding Name}" Style="{StaticResource Title}" FontSize="15" />
+                                            <Label Style="{StaticResource Small}">
+                                                <Label.FormattedText>
+                                                    <FormattedString>
+                                                        <Span Text="{Binding Subtitle}" />
+                                                        <Span Text="   " />
+                                                        <Span Text="{Binding Next}" TextColor="{StaticResource Faint}" />
+                                                    </FormattedString>
+                                                </Label.FormattedText>
+                                            </Label>
+                                        </VerticalStackLayout>
+                                        <Button Grid.Column="2" Text="Run" Style="{StaticResource ChipButton}" VerticalOptions="Center"
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:DashboardViewModel}}, Path=RunAutomationCommand, x:DataType=vm:DashboardViewModel}" CommandParameter="{Binding .}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <Label Text="Recent runs" Style="{StaticResource SectionTitle}" Margin="4,18,0,0" IsVisible="{Binding HasRuns}" />
+                    <Border Style="{StaticResource Panel}" IsVisible="{Binding HasRuns}">
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Runs}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="vm:RunItem">
+                                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="14" Padding="20,11">
+                                        <Label Text="{Binding Title}" Style="{StaticResource Title}" FontSize="14" VerticalOptions="Center" />
+                                        <Label Grid.Column="1" Text="{Binding Status}" Style="{StaticResource Caps}" TextColor="{Binding StatusColor}" />
+                                        <Label Grid.Column="2" Text="{Binding Ago}" Style="{StaticResource Time}" MinimumWidthRequest="28" HorizontalTextAlignment="End" />
+                                    </Grid>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
+            </ScrollView>
+
+            <!-- Column 3: live feed, bots, sessions -->
+            <ScrollView x:Name="ColFeed" Grid.Column="2" VerticalScrollBarVisibility="Never">
+                <VerticalStackLayout Spacing="12" Padding="0,0,0,28">
+                    <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="10" Margin="4,0,0,0">
+                        <Label Text="Live activity" Style="{StaticResource SectionTitle}" VerticalOptions="Center" />
+                        <Ellipse Grid.Column="1" Fill="{StaticResource Success}" WidthRequest="6" HeightRequest="6" VerticalOptions="Center" />
+                    </Grid>
+                    <Border Style="{StaticResource Panel}" Padding="0,10">
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Activity}">
+                            <BindableLayout.EmptyView>
+                                <Label Text="Agent tool calls and status changes show up here as they happen." TextColor="{StaticResource Faint}" Padding="20,4" LineBreakMode="WordWrap" />
+                            </BindableLayout.EmptyView>
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ActivityRow">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" Padding="20,7">
+                                        <Ellipse Fill="{Binding Dot}" WidthRequest="6" HeightRequest="6" VerticalOptions="Start" Margin="0,7,0,0" />
+                                        <VerticalStackLayout Grid.Column="1" Spacing="1">
+                                            <Label Text="{Binding Title}" FontSize="14" LineBreakMode="TailTruncation" />
+                                            <Label Text="{Binding Detail}" IsVisible="{Binding HasDetail}" Style="{StaticResource Mono}" FontSize="11" TextColor="{StaticResource Faint}" LineBreakMode="TailTruncation" />
+                                        </VerticalStackLayout>
+                                        <Label Grid.Column="2" Text="{Binding Ago}" Style="{StaticResource Time}" VerticalOptions="Start" Margin="0,2,0,0" />
+                                    </Grid>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <Label Text="Bots" Style="{StaticResource SectionTitle}" Margin="4,18,0,0" IsVisible="{Binding HasBots}" />
+                    <Border Style="{StaticResource Panel}" IsVisible="{Binding HasBots}">
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Bots}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="vm:BotItem">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14" Padding="20,11">
+                                        <Ellipse Fill="{Binding DotColor}" WidthRequest="8" HeightRequest="8" VerticalOptions="Center" />
+                                        <VerticalStackLayout Grid.Column="1" Spacing="2">
+                                            <Label Text="{Binding Name}" Style="{StaticResource Title}" FontSize="15" />
+                                            <Label Text="{Binding Subtitle}" Style="{StaticResource Small}" />
+                                        </VerticalStackLayout>
+                                    </Grid>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <Label Text="Pick up where you left off" Style="{StaticResource SectionTitle}" Margin="4,18,0,0" />
+                    <Border Style="{StaticResource Panel}">
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Sessions}">
+                            <BindableLayout.EmptyView>
+                                <Label Text="No earlier sessions." TextColor="{StaticResource Faint}" Padding="20,14" />
+                            </BindableLayout.EmptyView>
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="vm:SessionItem">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14" Padding="20,10">
+                                        <VerticalStackLayout Spacing="2" VerticalOptions="Center">
+                                            <Label Text="{Binding Title}" Style="{StaticResource Title}" FontSize="14" />
+                                            <Label Style="{StaticResource Small}">
+                                                <Label.FormattedText>
+                                                    <FormattedString>
+                                                        <Span Text="{Binding Subtitle}" />
+                                                        <Span Text="   " />
+                                                        <Span Text="{Binding Ago}" TextColor="{StaticResource Faint}" />
+                                                    </FormattedString>
+                                                </Label.FormattedText>
+                                            </Label>
+                                        </VerticalStackLayout>
+                                        <Button Grid.Column="1" Text="Resume" Style="{StaticResource ChipButton}" VerticalOptions="Center"
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:DashboardViewModel}}, Path=ResumeSessionCommand, x:DataType=vm:DashboardViewModel}" CommandParameter="{Binding .}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
+            </ScrollView>
+        </Grid>
+    </Grid>
+</ContentPage>

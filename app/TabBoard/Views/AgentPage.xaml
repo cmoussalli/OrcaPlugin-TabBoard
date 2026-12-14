@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:TabBoard.ViewModels"
+             x:Class="TabBoard.Views.AgentPage"
+             x:DataType="vm:AgentViewModel"
+             Shell.NavBarIsVisible="False">
+
+    <Grid RowDefinitions="Auto,Auto,*,Auto" Padding="32,22,32,24" RowSpacing="18">
+
+        <!-- Header: back, what it is, where it stands -->
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="20">
+            <Border WidthRequest="48" HeightRequest="48" StrokeShape="RoundRectangle 24" BackgroundColor="{StaticResource Surface2}" VerticalOptions="Center">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding CloseCommand}" />
+                </Border.GestureRecognizers>
+                <Path Data="M6,0 L0,6 L6,12" Stroke="{StaticResource Text}" StrokeThickness="2" WidthRequest="8" HeightRequest="14" Aspect="Uniform"
+                      HorizontalOptions="Center" VerticalOptions="Center" Margin="0,0,2,0" />
+            </Border>
+
+            <VerticalStackLayout Grid.Column="1" Spacing="6" VerticalOptions="Center">
+                <HorizontalStackLayout Spacing="8">
+                    <Ellipse Fill="{Binding Agent.StateColor, FallbackValue={StaticResource Muted}}" WidthRequest="8" HeightRequest="8" VerticalOptions="Center" />
+                    <Label Text="{Binding Agent.StateLabel}" Style="{StaticResource Caps}" TextColor="{Binding Agent.StateColor, FallbackValue={StaticResource Muted}}" />
+                    <Label Text="{Binding Agent.Ago}" Style="{StaticResource Time}" Margin="4,0,0,0" />
+                </HorizontalStackLayout>
+                <Label Text="{Binding Agent.Title}" Style="{StaticResource Heading}" FontSize="30" />
+                <Label Style="{StaticResource Small}" FontSize="14">
+                    <Label.FormattedText>
+                        <FormattedString>
+                            <Span Text="{Binding Agent.AgentName}" />
+                            <Span Text="   " />
+                            <Span Text="{Binding Agent.Subtitle}" TextColor="{StaticResource Faint}" />
+                        </FormattedString>
+                    </Label.FormattedText>
+                </Label>
+            </VerticalStackLayout>
+
+            <Button Grid.Column="2" Text="Show on PC" Command="{Binding ShowOnPcCommand}" VerticalOptions="Center" />
+        </Grid>
+
+        <!-- What it said / its task -->
+        <VerticalStackLayout Grid.Row="1" Spacing="10">
+            <Border Style="{StaticResource Tile}" Padding="20,14" BackgroundColor="{StaticResource DangerSoft}" IsVisible="{Binding Gone}">
+                <HorizontalStackLayout Spacing="12">
+                    <Ellipse Fill="{StaticResource Danger}" WidthRequest="8" HeightRequest="8" VerticalOptions="Center" />
+                    <Label Text="This agent's pane closed on the PC." VerticalOptions="Center" />
+                </HorizontalStackLayout>
+            </Border>
+            <Border Style="{StaticResource Tile}" IsVisible="{Binding Agent.HasDetail, FallbackValue=False}">
+                <Label Text="{Binding Agent.Detail}" LineBreakMode="WordWrap" TextColor="{StaticResource Muted}" FontSize="16" />
+            </Border>
+        </VerticalStackLayout>
+
+        <!-- Terminal tail -->
+        <Border Grid.Row="2" BackgroundColor="#0A0A0B" Stroke="{StaticResource Line}" StrokeThickness="1" IsVisible="{Binding HasTerminal}">
+            <Grid RowDefinitions="Auto,*">
+                <Label Text="Terminal" Style="{StaticResource SectionTitle}" Padding="22,16,22,0" />
+                <ScrollView x:Name="TerminalScroll" Grid.Row="1" Padding="22,10,22,16" VerticalScrollBarVisibility="Never">
+                    <Label x:Name="TerminalText" Text="{Binding Terminal}" FontFamily="monospace" FontSize="12.5" TextColor="#C8C8CC" LineBreakMode="CharacterWrap" LineHeight="1.15" />
+                </ScrollView>
+            </Grid>
+        </Border>
+        <Border Grid.Row="2" Style="{StaticResource Tile}" IsVisible="{Binding HasTerminal, Converter={StaticResource Invert}}" VerticalOptions="Start">
+            <Label Text="This is a chat agent: its replies show above, and in Orca." TextColor="{StaticResource Muted}" />
+        </Border>
+
+        <!-- Reply dock -->
+        <Border Grid.Row="3" Style="{StaticResource Tile}" Padding="20,18" StrokeThickness="1" Stroke="{Binding Agent.StateColor, FallbackValue=Transparent}">
+            <VerticalStackLayout Spacing="14">
+                <Grid ColumnDefinitions="*,Auto">
+                    <HorizontalStackLayout Spacing="8" BindableLayout.ItemsSource="{x:Static vm:AgentViewModel.QuickReplies}" IsEnabled="{Binding CanReply}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <Button Text="{Binding .}" Style="{StaticResource ChipButton}" MinimumWidthRequest="56"
+                                        Command="{Binding Source={RelativeSource AncestorType={x:Type vm:AgentViewModel}}, Path=QuickCommand, x:DataType=vm:AgentViewModel}" CommandParameter="{Binding .}" />
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </HorizontalStackLayout>
+                    <Label Grid.Column="1" Text="{Binding ReplyHint}" Style="{StaticResource Small}" VerticalOptions="Center" />
+                </Grid>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <Border Style="{StaticResource Field}" Padding="16,4">
+                        <Editor Text="{Binding Reply}" Placeholder="Type a reply…" AutoSize="TextChanges" MinimumHeightRequest="48" MaximumHeightRequest="140" IsEnabled="{Binding CanReply}" />
+                    </Border>
+                    <Button Grid.Column="1" Text="Send" Style="{StaticResource PrimaryButton}" VerticalOptions="End" HeightRequest="52" CornerRadius="26" Padding="30,0"
+                            Command="{Binding SendCommand}" IsEnabled="{Binding CanReply}" />
+                </Grid>
+            </VerticalStackLayout>
+        </Border>
+    </Grid>
+</ContentPage>

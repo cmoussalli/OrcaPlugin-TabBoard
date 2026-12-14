@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:TabBoard.ViewModels"
+             x:Class="TabBoard.Views.ConnectPage"
+             x:DataType="vm:ConnectViewModel"
+             Shell.NavBarIsVisible="False">
+
+    <ContentPage.Resources>
+        <!-- A PC, drawn as a thin monitor in a graphite square. -->
+        <ControlTemplate x:Key="PcIcon">
+            <Border WidthRequest="52" HeightRequest="52" StrokeShape="RoundRectangle 16" BackgroundColor="{StaticResource Surface2}" VerticalOptions="Center">
+                <Path Data="M1,1 H21 V14 H1 Z M7,19 H15 M11,14 V19" Stroke="{StaticResource Text}" StrokeThickness="1.5" StrokeLineJoin="Round"
+                      WidthRequest="22" HeightRequest="20" Aspect="Uniform" HorizontalOptions="Center" VerticalOptions="Center" />
+            </Border>
+        </ControlTemplate>
+
+        <Style x:Key="StepNumber" TargetType="Border">
+            <Setter Property="WidthRequest" Value="30" />
+            <Setter Property="HeightRequest" Value="30" />
+            <Setter Property="StrokeShape" Value="RoundRectangle 15" />
+            <Setter Property="BackgroundColor" Value="{StaticResource AccentSoft}" />
+            <Setter Property="VerticalOptions" Value="Start" />
+        </Style>
+    </ContentPage.Resources>
+
+    <ScrollView VerticalScrollBarVisibility="Never">
+        <Grid x:Name="Root" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="64" RowSpacing="40" Padding="56,56,56,40" MaximumWidthRequest="1400">
+
+            <!-- Left: what TabBoard is and how to pair -->
+            <VerticalStackLayout x:Name="Intro" Spacing="30" VerticalOptions="Start">
+                <HorizontalStackLayout Spacing="14">
+                    <!-- The mark: four tiles of a board, one lit. -->
+                    <Border WidthRequest="46" HeightRequest="46" StrokeShape="RoundRectangle 14" BackgroundColor="{StaticResource Accent}">
+                        <Grid ColumnDefinitions="9,9" RowDefinitions="9,9" ColumnSpacing="4" RowSpacing="4" HorizontalOptions="Center" VerticalOptions="Center">
+                            <BoxView Color="White" CornerRadius="2.5" />
+                            <BoxView Grid.Column="1" Color="#99FFFFFF" CornerRadius="2.5" />
+                            <BoxView Grid.Row="1" Color="#99FFFFFF" CornerRadius="2.5" />
+                            <BoxView Grid.Row="1" Grid.Column="1" Color="#99FFFFFF" CornerRadius="2.5" />
+                        </Grid>
+                    </Border>
+                    <Label Text="TabBoard" Style="{StaticResource Wordmark}" VerticalOptions="Center" />
+                </HorizontalStackLayout>
+
+                <VerticalStackLayout Spacing="14">
+                    <Label Text="Your agents, at a glance." Style="{StaticResource Display}" FontSize="52" LineBreakMode="WordWrap" />
+                    <Label Text="A live board for the agents, workspaces and automations running in Orca on your PC."
+                           TextColor="{StaticResource Muted}" FontSize="17" LineBreakMode="WordWrap" />
+                </VerticalStackLayout>
+
+                <Border Style="{StaticResource Tile}" Padding="24,22" StrokeShape="RoundRectangle 22">
+                    <VerticalStackLayout Spacing="18">
+                        <Label Text="Pair in three steps" Style="{StaticResource SectionTitle}" />
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                            <Border Style="{StaticResource StepNumber}">
+                                <Label Text="1" Style="{StaticResource PillText}" FontSize="13" TextColor="{StaticResource AccentText}" />
+                            </Border>
+                            <Label Grid.Column="1" FontSize="15" LineBreakMode="WordWrap" VerticalOptions="Center"
+                                   Text="In Orca, turn on the TabBoard plugin under Settings → Plugins." />
+                        </Grid>
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                            <Border Style="{StaticResource StepNumber}">
+                                <Label Text="2" Style="{StaticResource PillText}" FontSize="13" TextColor="{StaticResource AccentText}" />
+                            </Border>
+                            <Label Grid.Column="1" FontSize="15" LineBreakMode="WordWrap" VerticalOptions="Center"
+                                   Text="Open the TabBoard panel and press &quot;Pair a tablet&quot;." />
+                        </Grid>
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                            <Border Style="{StaticResource StepNumber}">
+                                <Label Text="3" Style="{StaticResource PillText}" FontSize="13" TextColor="{StaticResource AccentText}" />
+                            </Border>
+                            <Label Grid.Column="1" FontSize="15" LineBreakMode="WordWrap" VerticalOptions="Center"
+                                   Text="Pick your PC here and enter the 6-digit code it shows." />
+                        </Grid>
+                        <Label Text="The tablet and the PC must be on the same network." Style="{StaticResource Small}" TextColor="{StaticResource Faint}" LineBreakMode="WordWrap" />
+                    </VerticalStackLayout>
+                </Border>
+            </VerticalStackLayout>
+
+            <!-- Right: PCs to connect to -->
+            <VerticalStackLayout x:Name="Pcs" Grid.Column="1" Spacing="30" VerticalOptions="Start">
+
+                <Border Style="{StaticResource Tile}" IsVisible="{Binding IsBusy}" BackgroundColor="{StaticResource AccentSoft}">
+                    <HorizontalStackLayout Spacing="14">
+                        <ActivityIndicator IsRunning="True" HeightRequest="20" WidthRequest="20" Color="{StaticResource AccentText}" />
+                        <Label Text="{Binding Busy}" VerticalOptions="Center" />
+                    </HorizontalStackLayout>
+                </Border>
+
+                <Border Style="{StaticResource Tile}" IsVisible="{Binding Error, Converter={StaticResource NotEmpty}}" BackgroundColor="{StaticResource DangerSoft}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                        <Ellipse Fill="{StaticResource Danger}" WidthRequest="8" HeightRequest="8" VerticalOptions="Start" Margin="0,7,0,0" />
+                        <Label Grid.Column="1" Text="{Binding Error}" LineBreakMode="WordWrap" />
+                    </Grid>
+                </Border>
+
+                <!-- Paired PCs -->
+                <VerticalStackLayout Spacing="12" IsVisible="{Binding HasPaired}">
+                    <Label Text="Your PCs" Style="{StaticResource SectionTitle}" Margin="4,0,0,0" />
+                    <VerticalStackLayout Spacing="10" BindableLayout.ItemsSource="{Binding Paired}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="vm:PcItem">
+                                <Border Style="{StaticResource Tile}" Padding="18,16" StrokeShape="RoundRectangle 22">
+                                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="16">
+                                        <ContentView ControlTemplate="{StaticResource PcIcon}" />
+                                        <VerticalStackLayout Grid.Column="1" Spacing="5" VerticalOptions="Center">
+                                            <Label Text="{Binding Name}" Style="{StaticResource Title}" FontSize="17" />
+                                            <HorizontalStackLayout Spacing="10">
+                                                <Border BackgroundColor="{Binding NoteSoft}" StrokeShape="RoundRectangle 9" Padding="8,3" VerticalOptions="Center">
+                                                    <HorizontalStackLayout Spacing="6">
+                                                        <Ellipse Fill="{Binding NoteColor}" WidthRequest="6" HeightRequest="6" VerticalOptions="Center" />
+                                                        <Label Text="{Binding Note}" FontSize="12" FontFamily="InterMedium" TextColor="{Binding NoteColor}" VerticalOptions="Center" />
+                                                    </HorizontalStackLayout>
+                                                </Border>
+                                                <Label Text="{Binding Address}" Style="{StaticResource Small}" TextColor="{StaticResource Faint}" VerticalOptions="Center" />
+                                            </HorizontalStackLayout>
+                                        </VerticalStackLayout>
+                                        <Button Grid.Column="2" Text="Forget" Style="{StaticResource GhostButton}" VerticalOptions="Center"
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:ConnectViewModel}}, Path=ForgetCommand, x:DataType=vm:ConnectViewModel}"
+                                                CommandParameter="{Binding .}" />
+                                        <Button Grid.Column="3" Text="Connect" Style="{StaticResource PrimaryButton}" VerticalOptions="Center"
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:ConnectViewModel}}, Path=ConnectCommand, x:DataType=vm:ConnectViewModel}"
+                                                CommandParameter="{Binding .}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+
+                <!-- Discovered -->
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="On this network" Style="{StaticResource SectionTitle}" Margin="4,0,0,0" />
+                    <Border Style="{StaticResource Tile}" IsVisible="{Binding NothingFound}" StrokeShape="RoundRectangle 22">
+                        <HorizontalStackLayout Spacing="14">
+                            <ActivityIndicator IsRunning="True" HeightRequest="18" WidthRequest="18" Color="{StaticResource Muted}" />
+                            <Label Text="Looking for PCs running Orca with TabBoard…" TextColor="{StaticResource Muted}" VerticalOptions="Center" />
+                        </HorizontalStackLayout>
+                    </Border>
+                    <VerticalStackLayout Spacing="10" BindableLayout.ItemsSource="{Binding Found}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="vm:PcItem">
+                                <Border Style="{StaticResource Tile}" Padding="18,16" StrokeShape="RoundRectangle 22">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
+                                        <ContentView ControlTemplate="{StaticResource PcIcon}" />
+                                        <VerticalStackLayout Grid.Column="1" Spacing="5" VerticalOptions="Center">
+                                            <Label Text="{Binding Name}" Style="{StaticResource Title}" FontSize="17" />
+                                            <HorizontalStackLayout Spacing="10">
+                                                <Border BackgroundColor="{Binding NoteSoft}" StrokeShape="RoundRectangle 9" Padding="8,3" VerticalOptions="Center">
+                                                    <HorizontalStackLayout Spacing="6">
+                                                        <Ellipse Fill="{Binding NoteColor}" WidthRequest="6" HeightRequest="6" VerticalOptions="Center" />
+                                                        <Label Text="{Binding Note}" FontSize="12" FontFamily="InterMedium" TextColor="{Binding NoteColor}" VerticalOptions="Center" />
+                                                    </HorizontalStackLayout>
+                                                </Border>
+                                                <Label Text="{Binding Address}" Style="{StaticResource Small}" TextColor="{StaticResource Faint}" VerticalOptions="Center" />
+                                            </HorizontalStackLayout>
+                                        </VerticalStackLayout>
+                                        <Button Grid.Column="2" Text="Pair" Style="{StaticResource PrimaryButton}" VerticalOptions="Center"
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:ConnectViewModel}}, Path=ConnectCommand, x:DataType=vm:ConnectViewModel}"
+                                                CommandParameter="{Binding .}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+
+                <!-- Manual -->
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="Connect by address" Style="{StaticResource SectionTitle}" Margin="4,0,0,0" />
+                    <Border Style="{StaticResource Tile}" Padding="18" StrokeShape="RoundRectangle 22">
+                        <Grid ColumnDefinitions="*,120,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="8">
+                            <Label Text="Address" Style="{StaticResource Small}" Margin="4,0,0,0" />
+                            <Label Grid.Column="1" Text="Port" Style="{StaticResource Small}" Margin="4,0,0,0" />
+                            <Border Grid.Row="1" Style="{StaticResource Field}">
+                                <Entry Placeholder="192.168.1.20" Text="{Binding Host}" Keyboard="Url" />
+                            </Border>
+                            <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource Field}">
+                                <Entry Placeholder="Port" Text="{Binding Port}" Keyboard="Numeric" />
+                            </Border>
+                            <Button Grid.Row="1" Grid.Column="2" Text="Connect" VerticalOptions="Center" Command="{Binding ConnectManualCommand}" />
+                        </Grid>
+                    </Border>
+                    <Label Style="{StaticResource Small}" LineBreakMode="WordWrap" TextColor="{StaticResource Faint}" Margin="4,0"
+                           Text="Orca's TabBoard panel lists this PC's addresses and port." />
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </Grid>
+    </ScrollView>
+</ContentPage>

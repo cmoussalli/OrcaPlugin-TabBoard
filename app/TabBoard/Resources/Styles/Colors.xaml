@@ -1,0 +1,32 @@
+﻿<?xml version="1.0" encoding="UTF-8" ?>
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
+
+    <!--
+        A car-display palette: true black, flat graphite tiles, and colour only where something
+        needs attention. ViewModels/Ui.cs (Palette) and Platforms\Android\Resources\values\colors.xml match.
+    -->
+    <Color x:Key="Bg">#000000</Color>
+    <Color x:Key="Surface">#111113</Color>
+    <Color x:Key="Surface2">#1C1C1F</Color>
+    <Color x:Key="Surface3">#2A2A2E</Color>
+    <Color x:Key="Line">#222225</Color>
+    <Color x:Key="Text">#F4F4F5</Color>
+    <Color x:Key="Muted">#8A8A90</Color>
+    <Color x:Key="Faint">#55555B</Color>
+
+    <Color x:Key="Accent">#3E6AE1</Color>
+    <Color x:Key="AccentText">#7FA0FF</Color>
+    <Color x:Key="Success">#30D158</Color>
+    <Color x:Key="Warning">#FFB020</Color>
+    <Color x:Key="Danger">#E82127</Color>
+
+    <Color x:Key="AccentSoft">#0E1830</Color>
+    <Color x:Key="SuccessSoft">#0A2213</Color>
+    <Color x:Key="WarningSoft">#241A04</Color>
+    <Color x:Key="DangerSoft">#2A0809</Color>
+
+    <SolidColorBrush x:Key="BgBrush" Color="{StaticResource Bg}" />
+    <SolidColorBrush x:Key="SurfaceBrush" Color="{StaticResource Surface}" />
+</ResourceDictionary>
